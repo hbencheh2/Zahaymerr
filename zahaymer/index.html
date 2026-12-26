@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4b1626">
+<title>Zahaymer</title>
+<style>
+:root {
+  --table: #4b1626; --deep: #360e1a; --raise: #652338; --line: #8a4256;
+  --cream: #fff6e3; --soft: #e6c3c4; --gold: #f5b83d; --ink: #221217; --red: #c4212f;
+  --slab: Rockwell, "Roboto Slab", "Rockwell Nova", Georgia, serif;
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html { background: var(--table); }
+body { color: var(--cream); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100dvh; }
+#app { max-width: 720px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+h1, h2 { font-family: var(--slab); line-height: 1.05; text-wrap: balance; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.btn { background: var(--gold); color: var(--ink); font-weight: 700; padding: 12px 18px; border-radius: 10px; min-height: 48px; }
+.btn.alt { background: transparent; color: var(--cream); box-shadow: inset 0 0 0 2px var(--line); }
+.btn:disabled { opacity: .45; cursor: default; }
+.link { text-decoration: underline; text-underline-offset: 3px; padding: 10px 4px; color: var(--soft); font-size: 14px; }
+
+/* home + lobby */
+.home { padding: 40px 20px 32px; display: grid; gap: 22px; max-width: 460px; width: 100%; margin: 0 auto; }
+.home h1 { font-size: 56px; }
+.home p { color: var(--soft); }
+.field { display: grid; gap: 6px; font-weight: 600; }
+.field input { background: var(--deep); border: 2px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 18px; width: 100%; min-width: 0; }
+.row { display: flex; gap: 10px; }
+.row > * { flex: 1; }
+.fan { display: flex; height: 120px; padding-left: 8px; }
+.fan .card { margin-right: -18px; }
+.fan .card:nth-child(1) { transform: rotate(-9deg) translateY(6px); }
+.fan .card:nth-child(2) { transform: rotate(-3deg); }
+.fan .card:nth-child(3) { transform: rotate(3deg); }
+.fan .card:nth-child(4) { transform: rotate(9deg) translateY(6px); }
+.code { font: 700 64px/1 var(--slab); letter-spacing: .08em; color: var(--gold); }
+.people { list-style: none; padding: 0; }
+.people li { display: flex; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid var(--raise); }
+.people li span:first-child { font-weight: 600; }
+.people .tag { color: var(--soft); font-size: 14px; }
+.people .link { margin-left: auto; }
+details { border-top: 1px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+details ul { padding: 8px 0 0 20px; display: grid; gap: 6px; color: var(--soft); }
+details b { color: var(--cream); }
+
+/* cards */
+.card { --w: 66px; width: var(--w); height: calc(var(--w) * 1.4); border-radius: calc(var(--w) * .11); flex: none; position: relative; display: block; padding: 0; }
+.face { background: var(--cream); color: var(--ink); font-family: var(--slab); font-weight: 700; box-shadow: 0 2px 0 #0004; }
+.face.red { color: var(--red); }
+.face .r { position: absolute; top: 5%; left: 9%; font-size: calc(var(--w) * .36); line-height: 1; }
+.face .s { position: absolute; bottom: 5%; right: 9%; font-size: calc(var(--w) * .5); line-height: 1; }
+.face.joker .r { font-size: calc(var(--w) * .23); }
+.back { background: var(--cream); box-shadow: 0 2px 0 #0004; }
+.back::after { content: ""; position: absolute; inset: 7%; border-radius: calc(var(--w) * .07);
+  background: repeating-conic-gradient(#d9583b 0 25%, #b93a2c 0 50%) 0 0 / calc(var(--w) * .24) calc(var(--w) * .24); }
+.gap { border: 2px dashed var(--line); }
+button.card.can { box-shadow: 0 0 0 2px var(--gold); }
+.card.sel { box-shadow: 0 0 0 4px var(--gold); transform: translateY(-4px); }
+.card.flash { animation: flash 2.2s ease-out; }
+@keyframes flash { 0%, 60% { box-shadow: 0 0 0 4px #fff; } 100% { box-shadow: 0 0 0 0 #fff0; } }
+.pts { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); background: var(--ink); color: var(--cream); font: 700 12px/18px system-ui, sans-serif; padding: 0 7px; border-radius: 9px; }
+.hand { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; gap: 7px; justify-content: center; }
+
+/* table */
+.top { display: flex; align-items: center; justify-content: space-between; padding: 6px 14px; font-size: 14px; color: var(--soft); }
+.top b { color: var(--cream); letter-spacing: .06em; }
+.stopbar { background: var(--gold); color: var(--ink); font-weight: 700; text-align: center; padding: 8px 14px; }
+.others { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; padding: 6px 12px; }
+.seat { background: var(--deep); border-radius: 12px; padding: 7px 6px 9px; text-align: center; min-width: 0; border: 2px solid transparent; }
+.seat.now { border-color: var(--gold); }
+.seat.off { opacity: .6; }
+.seat .nm { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 5px; }
+.seat .hand { gap: 5px; overflow-x: auto; padding: 5px 4px; justify-content: safe center; }
+.seat .card { --w: 28px; }
+.seat .give { background: var(--gold); color: var(--ink); font-weight: 700; font-size: 14px; border-radius: 8px; width: 100%; min-height: 40px; margin-top: 6px; }
+.others.small { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.small .seat { padding: 4px 1px 5px; border-radius: 9px; }
+.small .nm { font-size: 12px; margin-bottom: 1px; padding: 0 3px; }
+.small .hand { gap: 3px; padding: 3px 1px; }
+.small .seat .card { --w: 17px; }
+.mid { display: flex; justify-content: center; align-items: flex-start; gap: 34px; padding: 12px; flex: 1; align-content: center; }
+.pile { text-align: center; font-size: 13px; color: var(--soft); display: grid; gap: 6px; justify-items: center; }
+.say { text-align: center; padding: 0 16px 6px; min-height: 28px; font-size: 15px; }
+.mine { padding: 6px 12px 12px; }
+.mine .hand { overflow-x: auto; padding: 6px; justify-content: safe center; }
+.tray { position: sticky; bottom: 0; z-index: 5; background: var(--deep); border-top: 2px solid var(--line); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+.tray.go { border-top-color: var(--gold); }
+.tray h2 { font-size: 21px; }
+.tray p { font-size: 15px; color: var(--soft); }
+.pull { display: flex; gap: 12px; align-items: center; }
+.pull .card { --w: 58px; }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.acts .btn { flex: 1 1 130px; }
+
+/* results */
+.results { padding: 8px 14px 20px; display: grid; gap: 10px; }
+.results h1 { font-size: 34px; padding: 8px 0; }
+.res { background: var(--deep); border-radius: 12px; padding: 10px 12px 16px; border: 2px solid transparent; }
+.res.win { border-color: var(--gold); }
+.res header { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.res .nm { font-weight: 700; }
+.res .sum { color: var(--soft); font-size: 14px; text-align: right; }
+.res .sum b { color: var(--cream); font-size: 17px; }
+.dbl { color: var(--gold); font-size: 14px; margin-bottom: 8px; }
+.flat { display: flex; flex-wrap: wrap; gap: 14px 8px; }
+.flat .card { --w: 46px; }
+
+dialog { margin: auto; border: 0; border-radius: 16px; background: var(--raise); color: var(--cream); padding: 24px; width: min(320px, 90vw); text-align: center; }
+dialog::backdrop { background: #1a060dcc; }
+dialog .in { display: grid; gap: 14px; justify-items: center; }
+dialog .card { --w: 110px; }
+#toast { position: fixed; top: 14px; left: 50%; transform: translate(-50%, -80px); background: var(--cream); color: var(--ink); font-weight: 600; padding: 10px 16px; border-radius: 10px; z-index: 20; transition: transform .2s; width: max-content; max-width: 92vw; }
+#toast.on { transform: translate(-50%, 0); }
+@media (min-width: 620px) { .card { --w: 78px; } .seat .card { --w: 32px; } .small .seat .card { --w: 24px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .card.flash { animation-timing-function: step-end; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<dialog id="peek"></dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const GAME_NAME = 'Zahaymer'; // change the name here (and in <title>)
+
+const $ = (q) => document.querySelector(q);
+const app = $('#app'), dlg = $('#peek');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const SUIT = { S: '♠', H: '♥', D: '♦', C: '♣' };
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('seat')); } catch { return null; } },
+  set(v) { try { v ? localStorage.setItem('seat', JSON.stringify(v)) : localStorage.removeItem('seat'); } catch {} },
+};
+let me = store.get(), S = null, es = null, busy = false, seenN = 0, wasMyTurn = false;
+let sel = {}; // local picks: { i, slot, target, theirSlot, gifts }
+
+function toast(t) {
+  const el = $('#toast');
+  el.textContent = t; el.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3200);
+}
+async function post(path, body) {
+  const r = await fetch('/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { status: r.status });
+  return j;
+}
+async function act(action) {
+  if (busy) return;
+  busy = true;
+  try { await post('act', { ...me, action }); }
+  catch (e) { e.status === 404 ? gone() : toast(e.status ? e.message : 'No connection. Try again.'); }
+  busy = false;
+}
+function gone(msg = 'That room has closed') { disconnect(); toast(msg); home(); }
+function disconnect() { es?.close(); es = null; me = S = null; store.set(null); dlg.close(); }
+
+function connect() {
+  es?.close();
+  es = new EventSource(`/events?code=${me.code}&token=${me.token}`);
+  es.onmessage = (e) => {
+    const old = S;
+    S = JSON.parse(e.data);
+    const k = (s) => s && JSON.stringify([s.phase, s.turn]);
+    if (k(old) !== k(S)) sel = {};
+    const mine = S.turn?.pid === S.you;
+    if (mine && !wasMyTurn) navigator.vibrate?.(120);
+    wasMyTurn = mine;
+    render();
+  };
+  es.addEventListener('bye', () => gone('You left the room'));
+  es.onerror = async () => {
+    if (es?.readyState !== EventSource.CLOSED) return;
+    await check();
+    if (me) setTimeout(connect, 2000);
+  };
+}
+async function check() {
+  if (!me) return;
+  try { await post('ping', me); } catch (e) { if (e.status === 404) gone(); }
+}
+setInterval(check, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me) { check(); if (es?.readyState !== EventSource.OPEN) connect(); } });
+
+// ---------- drawing ----------
+function face(c, extra = '', cls = '') {
+  const joker = c.r === 'JOKER';
+  const red = ['H', 'D', 'R'].includes(c.s);
+  return `<span class="card face ${red ? 'red' : ''} ${joker ? 'joker' : ''} ${cls}" role="img" aria-label="${joker ? 'Joker' : c.r + ' of ' + { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' }[c.s]}"><span class="r">${joker ? 'Joker' : c.r}</span><span class="s">${joker ? '★' : SUIT[c.s]}</span>${extra}</span>`;
+}
+function handHTML(p, opt = {}) {
+  return `<div class="hand">${p.hand.map((s, i) => {
+    if (!s) return '<span class="card gap"></span>';
+    const cls = (S.last.n > seenN && S.last.slots.includes(s.id) ? 'flash ' : '') + (opt.sel === s.id ? 'sel ' : '');
+    if (s.card) return face(s.card, `<span class="pts">${s.pts}</span>`, cls);
+    if (!opt.do) return `<span class="card back ${cls}"></span>`;
+    return `<button class="card back can ${cls}" data-do="${opt.do}" data-slot="${s.id}" data-p="${p.id}" aria-pressed="${opt.sel === s.id}" aria-label="${esc(p.id === S.you ? 'Your' : p.name + '’s')} card ${i + 1}"></button>`;
+  }).join('')}</div>`;
+}
+const RULES_HTML = `<details><summary>How to play</summary><ul>
+<li><b>Goal:</b> finish with the fewest points.</li>
+<li><b>Start:</b> four cards face down. Shuffle them if you like, then look at your bottom two once.</li>
+<li><b>Your turn:</b> pull a card, then swap it with one of yours or throw it out.</li>
+<li><b>Points:</b> red 10 is 0, ace is 1, 2 to 9 are face value, black 10 is 10. Jack, queen, king and joker are 10.</li>
+<li><b>Jack:</b> swap one of your cards with another player’s and see what you got.</li>
+<li><b>Queen:</b> look at one of your cards.</li>
+<li><b>King:</b> pull two more cards and play them both.</li>
+<li><b>Joker:</b> give out two cards from the deck, face down.</li>
+<li><b>Powers:</b> you must use them, and only when you pull the card.</li>
+<li><b>Burn:</b> on your turn, before you pull or after you play, drop a card that matches the top of the dead pile. If you’re wrong, you keep it and take a penalty card.</li>
+<li><b>Stop:</b> think you’re lowest? Call stop on your turn. Everyone gets one more turn, ending with you, then all cards flip. Your cards can still be swapped or added to during that round. If you aren’t lowest, or you tie, your points double.</li>
+</ul></details>`;
+
+function home() {
+  const code = new URLSearchParams(location.search).get('room') || '';
+  app.innerHTML = `<div class="home">
+    <div class="fan" aria-hidden="true">${face({ r: '10', s: 'H' })}<span class="card back"></span>${face({ r: 'A', s: 'S' })}<span class="card back"></span></div>
+    <div><h1>${esc(GAME_NAME)}</h1><p>Lowest hand wins. 2 to 10 players, each on their own phone.</p></div>
+    <label class="field">Your name<input id="name" maxlength="14" autocomplete="nickname"></label>
+    <form id="join" class="field"><label for="code">Room code</label>
+      <div class="row"><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(code.slice(0, 4).toUpperCase())}"><button class="btn">Join</button></div></form>
+    <button class="btn alt" id="create">Start a new room</button>
+    ${RULES_HTML}</div>`;
+  const go = async (path, body) => {
+    if (busy) return;
+    busy = true;
+    try { me = await post(path, body); store.set(me); history.replaceState(null, '', '/'); connect(); }
+    catch (e) { toast(e.status ? e.message : 'No connection. Try again.'); }
+    busy = false;
+  };
+  $('#join').onsubmit = (e) => { e.preventDefault(); go('join', { name: $('#name').value, code: $('#code').value }); };
+  $('#create').onclick = () => go('create', { name: $('#name').value });
+}
+
+const who = (id) => S.players.find((p) => p.id === id);
+const btn = (d, label, alt, off) => `<button class="btn ${alt ? 'alt' : ''}" data-do="${d}" ${off ? 'disabled' : ''}>${label}</button>`;
+const cardName = (c) => (c.r === 'JOKER' ? 'joker' : c.r + SUIT[c.s]);
+
+function render() {
+  if (!S) return;
+  const y = window.scrollY, wasOpen = [...app.querySelectorAll('details')].some((d) => d.open);
+  const side = [...app.querySelectorAll('.hand')].map((h) => h.scrollLeft);
+  const focus = document.activeElement?.dataset || {};
+  app.innerHTML = S.phase === 'lobby' ? lobby() : S.phase === 'reveal' ? results() : table();
+  if (wasOpen) app.querySelectorAll('details').forEach((d) => { d.open = true; });
+  app.querySelectorAll('.hand').forEach((h, i) => { h.scrollLeft = side[i] || 0; });
+  if (focus.do) [...app.querySelectorAll('[data-do]')].find((b) => b.dataset.do === focus.do && b.dataset.slot === focus.slot && b.dataset.id === focus.id)?.focus({ preventScroll: true });
+  window.scrollTo(0, y);
+  seenN = S.last.n;
+  if (S.peek) {
+    dlg.innerHTML = `<div class="in"><h2>${esc(S.peek.why)}</h2>${face(S.peek.card)}<p>Remember it. Only you can see this.</p>${btn('dismiss', 'Turn it face down')}</div>`;
+    if (!dlg.open) dlg.showModal();
+  } else if (dlg.open) dlg.close();
+}
+dlg.addEventListener('cancel', (e) => { e.preventDefault(); act({ type: 'dismiss' }); });
+
+function lobby() {
+  const host = S.host === S.you, n = S.players.length;
+  return `<div class="home">
+    <div><p>Room code</p><div class="code">${S.code}</div></div>
+    ${btn('share', 'Invite friends', true)}
+    <ul class="people">${S.players.map((p) => `<li><span>${esc(p.name)}</span><span class="tag">${[p.id === S.you && 'you', p.id === S.host && 'host', !p.online && 'offline'].filter(Boolean).join(', ')}</span>${host && p.id !== S.you ? `<button class="link" data-do="kick" data-id="${p.id}">Remove</button>` : ''}</li>`).join('')}</ul>
+    ${host ? btn('deal', n < S.min ? 'Waiting for one more player' : `Deal to ${n} players`, false, n < S.min) : `<p>Waiting for ${esc(who(S.host).name)} to deal.</p>`}
+    ${RULES_HTML}<div>${btnLink('leave', 'Leave room')}</div></div>`;
+}
+const btnLink = (d, l) => `<button class="link" data-do="${d}">${l}</button>`;
+
+function results() {
+  const host = S.host === S.you;
+  const by = [...S.players].filter((p) => p.roundScore !== null).sort((a, b) => a.roundScore - b.roundScore || S.winners.includes(b.id) - S.winners.includes(a.id));
+  const names = S.winners.map(who).filter(Boolean).map((p) => (p.id === S.you ? 'You' : p.name));
+  const late = S.players.filter((p) => p.roundScore === null);
+  return `<div class="top"><span>Room <b>${S.code}</b></span>${btnLink('leave', 'Leave')}</div><div class="results">
+    <h1>${names.length ? esc(names.join(' and ')) + (names.length > 1 ? ' tied for the win' : ' won the round') : 'Round over'}</h1>
+    ${by.map((p) => `<section class="res ${S.winners.includes(p.id) ? 'win' : ''}"><header><span class="nm">${esc(p.name)}${S.stopper === p.id ? ' (called stop)' : ''}</span><span class="sum"><b>${p.roundScore}</b> this round, ${p.total} total</span></header>${p.doubled ? `<p class="dbl">${S.players.some((q) => S.winners.includes(q.id) && q.roundScore === p.roundScore / 2) ? 'Called stop but tied for lowest' : 'Called stop but wasn’t lowest'}: ${p.hand.reduce((t, s) => t + (s ? s.pts : 0), 0)} points doubled to ${p.roundScore}</p>` : ''}
+      <div class="flat">${p.hand.filter(Boolean).map((s) => face(s.card, `<span class="pts">${s.pts}</span>`)).join('') || 'No cards left'}</div></section>`).join('')}
+    ${late.length ? `<p>Joining next round: ${esc(late.map((p) => p.name).join(', '))}</p>` : ''}
+    ${host ? btn('deal', 'Deal next round', false, S.players.length < S.min) : `<p>Waiting for ${esc(who(S.host).name)} to deal the next round.</p>`}
+  </div>`;
+}
+
+function table() {
+  const you = who(S.you), t = S.turn, mine = t?.pid === S.you;
+  const at = S.players.indexOf(you);
+  const others = [...S.players.slice(at + 1), ...S.players.slice(0, at)]; // in turn order
+  const host = S.host === S.you;
+  const i = Math.min(sel.i || 0, (t?.pending?.length || 1) - 1);
+  const card = mine && t.stage === 'resolve' ? t.pending[i] : null;
+  const jack = card?.r === 'J' && card.usable, joker = card?.r === 'JOKER';
+  const canPick = mine && (card ? card.usable && card.r !== 'K' && !joker : S.dead);
+  const gifts = sel.gifts || [];
+
+  return `<div class="top"><span>Room <b>${S.code}</b> · Round ${S.round}</span>${btnLink('leave', 'Leave')}</div>
+  ${S.stopper ? `<div class="stopbar">${S.stopper === S.you ? 'You' : esc(who(S.stopper)?.name || 'Someone')} called stop. Last turns!</div>` : ''}
+  <div class="others ${others.length > 5 && !jack && !joker ? 'small' : ''}">${others.map((p) => {
+    const got = gifts.filter((g) => g === p.id).length;
+    return `<div class="seat ${t?.pid === p.id ? 'now' : ''} ${p.online ? '' : 'off'}"><div class="nm">${esc(p.name)}${p.online ? '' : ' (offline)'}</div>${handHTML(p, jack ? { do: 'theirs', sel: sel.target === p.id ? sel.theirSlot : null } : {})}${joker ? `<button class="give" data-do="gift" data-id="${p.id}">${got ? `Gets ${got}` : 'Give'}</button>` : ''}</div>`;
+  }).join('')}</div>
+  <div class="mid">
+    <div class="pile"><span class="card back"></span>Deck, ${S.deck} left</div>
+    <div class="pile">${S.dead ? face(S.dead) : '<span class="card gap"></span>'}Dead pile</div>
+  </div>
+  <div class="say" aria-live="polite">${esc(S.log[S.log.length - 1] || '')}</div>
+  <div class="mine">${handHTML(you, canPick ? { do: 'mine', sel: sel.slot } : {})}</div>
+  ${tray(you, t, mine, card, i, host)}
+  `;
+}
+
+function tray(you, t, mine, card, i, host) {
+  const box = (h, p, acts, go) => `<div class="tray ${go ? 'go' : ''}"><div><h2>${h}</h2>${p ? `<p>${p}</p>` : ''}</div>${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+
+  if (S.phase === 'peek') {
+    if (you.ready) {
+      const wait = S.players.filter((p) => !p.ready).map((p) => p.name);
+      return box('Waiting for the others', `Still looking: ${esc(wait.join(', '))}`, host ? btn('force', 'Start without waiting', true) : '');
+    }
+    if (S.looked) return box('Remember your bottom two', 'You won’t see them again unless you pull a queen.', btn('ready', 'Turn them face down'), true);
+    return box('Your four cards', 'Shuffle if you like, then look at the bottom two.', btn('shuffle', 'Shuffle', true) + btn('look', 'Look at bottom two'), true);
+  }
+
+  if (!mine) {
+    const p = who(t.pid);
+    return box(`${esc(p.name)}’s turn`, p.online ? (t.stage === 'resolve' ? `Playing ${t.count > 1 ? t.count + ' cards' : 'a card'}` : '') : 'They’ve dropped off. Their seat is saved.',
+      host && !p.online ? btn('skip', 'Skip their turn', true) + `<button class="btn alt" data-do="kick" data-id="${p.id}">Remove them</button>` : '');
+  }
+
+  if (!card) {
+    const burn = sel.slot && S.dead;
+    const stop = S.stopper ? '' : btn('stop', 'Call stop', true);
+    if (burn) return box(`Burn this card on the ${cardName(S.dead)}?`, 'If it doesn’t match, you keep it and take a penalty card.', btn('clear', 'Cancel', true) + btn('burn', 'Burn it'), true);
+    const hint = S.dead && you.hand.some(Boolean) ? 'To burn a match, tap one of your cards.' : '';
+    return t.stage === 'start'
+      ? box('Your turn', hint, stop + btn('draw', 'Pull a card'), true)
+      : box('Done?', hint, stop + btn('end', 'End turn'), true);
+  }
+
+  // Playing a pulled card
+  let h, p, a;
+  const gifts = sel.gifts || [];
+  if (!card.usable) { h = 'Nothing to use this on'; p = ''; a = btn('discard', 'Throw it out'); }
+  else if (card.r === 'J') { h = 'Jack: swap a card'; p = 'Pick one of yours and one of theirs. Only you see what you get.'; a = btn('jack', 'Swap', false, !(sel.slot && sel.theirSlot)); }
+  else if (card.r === 'Q') { h = 'Queen: look at a card'; p = 'Pick one of your face down cards.'; a = btn('queen', 'Look at it', false, !sel.slot); }
+  else if (card.r === 'K') { h = 'King: pull two more'; p = 'You’ll play both of them.'; a = btn('king', 'Pull two cards'); }
+  else if (card.r === 'JOKER') { h = 'Joker: give two cards'; p = 'Tap Give twice, on one player or two.'; a = (gifts.length ? btn('clear', 'Start over', true) : '') + btn('joker', 'Give cards', false, gifts.length !== 2); }
+  else { h = `${cardName(card)} is worth ${card.pts}`; p = you.hand.some(Boolean) ? 'Tap one of your cards to replace it, or throw this out.' : 'You have no cards, so throw it out.'; a = btn('discard', 'Throw it out', true) + (you.hand.some(Boolean) ? btn('swap', 'Replace', false, !sel.slot) : ''); }
+
+  const cards = t.pending.map((c, n) => t.pending.length > 1
+    ? `<button data-do="choose" data-id="${n}" aria-pressed="${n === i}" aria-label="Play the ${esc(cardName(c))}">${face(c, '', n === i ? 'sel' : '')}</button>` : face(c)).join('');
+  const more = t.pending.length > 1 ? ' Play your pulled cards in any order.' : '';
+  return `<div class="tray go"><div class="pull">${cards}<div><h2>${h}</h2><p>${p}${more}</p></div></div><div class="acts">${a}</div></div>`;
+}
+
+// ---------- taps ----------
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-do]');
+  if (!b || !S) return;
+  const d = b.dataset, i = sel.i || 0;
+  switch (d.do) {
+    case 'mine': sel.slot = sel.slot === d.slot ? null : d.slot; return render();
+    case 'theirs': sel.target = d.p; sel.theirSlot = d.slot; return render();
+    case 'gift': sel.gifts = [...(sel.gifts || []), d.id].slice(-2); return render();
+    case 'choose': sel = { i: Number(d.id) }; return render();
+    case 'clear': sel = { i }; return render();
+    case 'burn': { const slot = sel.slot; sel = {}; return act({ type: 'burn', slot }); }
+    case 'swap': case 'queen': return act({ type: d.do, i, slot: sel.slot });
+    case 'jack': return act({ type: 'jack', i, slot: sel.slot, target: sel.target, theirSlot: sel.theirSlot });
+    case 'joker': return act({ type: 'joker', i, targets: sel.gifts });
+    case 'discard': case 'king': return act({ type: d.do, i });
+    case 'kick': if (confirm(`Remove ${who(d.id).name}?`)) act({ type: 'kick', id: d.id }); return;
+    case 'leave': if (confirm('Leave this game? You’ll lose your seat and score.')) act({ type: 'leave' }); return;
+    case 'share': {
+      const url = `${location.origin}/?room=${S.code}`;
+      try {
+        if (navigator.share) await navigator.share({ title: GAME_NAME, text: `Join my game. Room code ${S.code}`, url });
+        else { await navigator.clipboard.writeText(url); toast('Invite link copied'); }
+      } catch (err) { if (err.name !== 'AbortError') toast(`Send them ${url}`); }
+      return;
+    }
+    default: return act({ type: d.do });
+  }
+});
+
+home();
+if (me) connect();
+</script>
+</body>
+</html>
